@@ -64,15 +64,56 @@ export type _LazyLogFns = Readonly<{
   [P in keyof typeof LEVELS]: LazyLogFn
 }>
 
-/** Internal library logger
- * TODO document these fns
+/**
+ * Internal library logger used throughout Theatre.js.
+ *
+ * It exposes level-specific log functions (from {@link _LogFns}), plus helpers
+ * for creating named child loggers, lazily computed log arguments, and
+ * audience-specific utility loggers.
  */
 export interface ILogger extends _LogFns {
+  /**
+   * Creates a child logger scoped under this logger.
+   *
+   * The child shares this logger's configuration and keeps the parent's names
+   * as a prefix, adding `name` to form its own source path.
+   *
+   * @param name - Name of the child logger.
+   * @param key - Optional key to distinguish multiple child loggers created
+   * with the same `name`.
+   * @returns A new child logger with `name` appended to the source path.
+   */
   named(name: string, key?: string | number): ILogger
+
+  /**
+   * Level-specific log functions whose arguments are computed lazily.
+   *
+   * Each function takes a message and a function returning the log arguments,
+   * so the arguments are only evaluated if the corresponding log level is
+   * enabled. If the level is disabled, the logger's filter still receives the
+   * call, but the argument-producing function is not invoked.
+   */
   lazy: _LazyLogFns
+
+  /**
+   * Creates utility loggers tailored for specific audiences.
+   */
   readonly utilFor: {
+    /**
+     * Returns a logger for Theatre.js internal diagnostics.
+     * Uses the internal (`_debug`, `_error`, `_warn`, `_trace`) log levels.
+     */
     internal(): IUtilLogger
+    /**
+     * Returns a logger for developers using Theatre.js.
+     * Uses the dev (`debugDev`, `errorDev`, `warnDev`, `traceDev`) log levels.
+     */
     dev(): IUtilLogger
+    /**
+     * Returns a logger for public-facing messages.
+     * Maps `debug` and `trace` calls to internal warnings, since public
+     * debug/trace output is filtered out.
+     */
     public(): IUtilLogger
   }
 }
